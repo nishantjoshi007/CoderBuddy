@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: coder-buddy
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ACCESS_CODE        # invite code needed to create an account (recommended)
+        sync: false
+      - key: ALLOW_SIGNUP       # set to false to close sign-ups after you've registered
+        value: "true"
+      - key: CODER_BUDDY_STEP_DELAY
+        value: "8"
+      - key: RATE_LIMIT_PER_HOUR
+        value: "20"
+      - key: DATA_DIR
+        value: /tmp/data

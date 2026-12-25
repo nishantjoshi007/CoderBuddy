@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coder Buddy</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--text:#1b1f24;--muted:#6b7280;--border:#e3e6ea;--accent:#4f46e5;--accent-text:#fff;--user:#eef2ff;--code:#f1f3f5;--ok:#16a34a;--err:#dc2626}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--panel:#171a21;--text:#e8eaed;--muted:#9aa3af;--border:#2a2f3a;--accent:#818cf8;--accent-text:#0f1115;--user:#232846;--code:#12151b;--ok:#4ade80;--err:#f87171}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0 6px 0 0}
+header .spacer{flex:1}
+#who{color:var(--muted);font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+select,input,textarea,button,.btn{font:inherit;color:var(--text)}
+select{padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:var(--panel);max-width:220px}
+button,.btn{cursor:pointer;border:1px solid var(--border);background:var(--panel);padding:6px 12px;border-radius:8px;text-decoration:none;display:inline-block}
+button:hover,.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+button.danger:hover{border-color:var(--err);color:var(--err)}
+button:disabled,select:disabled{opacity:.5;cursor:not-allowed}
+main{flex:1;min-height:0;display:grid;grid-template-columns:380px 1fr}
+#chat{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border);background:var(--panel)}
+#messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{padding:9px 12px;border-radius:12px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+.msg.user{background:var(--user);align-self:flex-end}
+.msg.bot{background:var(--bg);border:1px solid var(--border)}
+.msg.bot .line{color:var(--muted);font-size:13px}
+.msg.bot .line.ok{color:var(--ok)}
+.msg.bot .line.err{color:var(--err)}
+.msg.bot .final{margin-top:6px;font-weight:600}
+#chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+#chips button{font-size:13px;padding:4px 10px;border-radius:999px}
+#form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--border)}
+#input{flex:1;resize:none;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);min-height:42px;max-height:140px}
+#right{display:flex;flex-direction:column;min-width:0;min-height:0}
+#tabs{display:flex;gap:6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--border);align-items:center}
+#tabs button.active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+#tabs .spacer{flex:1}
+#stage{flex:1;min-height:0;position:relative}
+#preview{width:100%;height:100%;border:0;background:#fff;display:none}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:24px}
+#code{position:absolute;inset:0;display:none;grid-template-columns:200px 1fr;min-height:0}
+#files{border-right:1px solid var(--border);overflow:auto;background:var(--panel);padding:6px}
+#files button{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:5px 8px;font-size:13px}
+#files button.active{background:var(--user)}
+#src{margin:0;padding:14px;overflow:auto;background:var(--code);font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre;tab-size:2}
+/* sign-in screen */
+#auth{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#auth .card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:24px}
+#auth h2{margin:0 0 4px;font-size:20px}
+#auth p.sub{margin:0 0 16px;color:var(--muted);font-size:14px}
+#auth .tabs{display:flex;gap:6px;margin-bottom:14px}
+#auth .tabs button{flex:1}
+#auth .tabs button.active{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+#auth label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+#auth input{width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg)}
+#auth .submit{width:100%;margin-top:16px;padding:10px}
+#auth-err{color:var(--err);font-size:13px;min-height:18px;margin-top:10px}
+@media (max-width:820px){
+  main{grid-template-columns:1fr;grid-template-rows:48vh 1fr}
+  #chat{border-right:0;border-bottom:1px solid var(--border)}
+  #code{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #files{border-right:0;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap}
+  #files button{width:auto}
+}
+</style>
+</head>
+<body>
+
+<div id="auth">
+  <div class="card">
+    <h2>Coder Buddy</h2>
+    <p class="sub">Sign in to build and keep your projects.</p>
+    <div class="tabs">
+      <button type="button" id="tab-login" class="active">Sign in</button>
+      <button type="button" id="tab-register">Create account</button>
+    </div>
+    <form id="auth-form">
+      <label for="a-email">Email</label>
+      <input id="a-email" type="email" autocomplete="email" required>
+      <label for="a-pass">Password</label>
+      <input id="a-pass" type="password" autocomplete="current-password" minlength="8" required>
+      <div id="invite-wrap" style="display:none">
+        <label for="a-invite">Invite code</label>
+        <input id="a-invite" type="password" autocomplete="off">
+      </div>
+      <button class="primary submit" id="auth-submit" type="submit">Sign in</button>
+      <div id="auth-err" role="alert"></div>
+    </form>
+  </div>
+</div>
+
+<header>
+  <h1>Coder Buddy</h1>
+  <select id="proj" title="Your projects"></select>
+  <button id="new">New project</button>
+  <span class="spacer"></span>
+  <a id="dl" class="btn" style="display:none">Download zip</a>
+  <button id="del" class="danger" style="display:none">Delete</button>
+  <span id="who"></span>
+  <button id="logout">Sign out</button>
+</header>
+<main>
+  <section id="chat">
+    <div id="messages"></div>
+    <div id="chips"></div>
+    <form id="form">
+      <textarea id="input" rows="1" placeholder="Describe an app, or what to change..."></textarea>
+      <button class="primary" id="send" type="submit">Send</button>
+    </form>
+  </section>
+  <section id="right">
+    <div id="tabs">
+      <button class="active" data-tab="preview">Preview</button>
+      <button data-tab="code">Code</button>
+      <span class="spacer"></span>
+      <a id="open" class="btn" target="_blank" rel="noopener" style="display:none" title="Unlisted link: anyone with it can view the app">Open in new tab</a>
+    </div>
+    <div id="stage">
+      <div id="empty">Describe the app you want in the chat and it will appear here.</div>
+      <iframe id="preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" title="Preview"></iframe>
+      <div id="code"><div id="files"></div><pre id="src"></pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const EXAMPLES = ['A calculator with a dark theme', 'A pomodoro timer', 'A todo app with categories'];
+
+let me = null, pid = null, busy = false;
+let files = [], activeFile = null, previewUrl = null;
+let currentTab = 'preview', authMode = 'login', inviteRequired = false;
+
+const pidKey = () => 'cb_pid:' + (me || '');
+const errText = d => typeof d === 'string' ? d : 'Please check your input and try again.';
+
+/* ---------- API helper: any 401 sends the user back to sign-in ---------- */
+async function api(url, opts) {
+  const r = await fetch(url, Object.assign({ credentials: 'same-origin' }, opts));
+  if (r.status === 401) { showAuth(); throw new Error('Please sign in'); }
+  return r;
+}
+
+/* ---------- sign-in screen ---------- */
+function setAuthMode(mode) {
+  authMode = mode;
+  $('tab-login').classList.toggle('active', mode === 'login');
+  $('tab-register').classList.toggle('active', mode === 'register');
+  $('auth-submit').textContent = mode === 'login' ? 'Sign in' : 'Create account';
+  $('a-pass').autocomplete = mode === 'login' ? 'current-password' : 'new-password';
+  $('invite-wrap').style.display = mode === 'register' && inviteRequired ? 'block' : 'none';
+  $('auth-err').textContent = '';
+}
+function showAuth() { me = null; $('auth').style.display = 'flex'; }
+$('tab-login').onclick = () => setAuthMode('login');
+$('tab-register').onclick = () => setAuthMode('register');
+
+$('auth-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('auth-err').textContent = '';
+  $('auth-submit').disabled = true;
+  try {
+    const r = await fetch('/api/auth/' + authMode, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('a-email').value, password: $('a-pass').value, invite_code: $('a-invite').value })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { $('auth-err').textContent = errText(j.detail); return; }
+    $('a-pass').value = '';
+    await startApp(j.email);
+  } catch (err) {
+    $('auth-err').textContent = 'Could not reach the server.';
+  } finally {
+    $('auth-submit').disabled = false;
+  }
+});
+
+$('logout').onclick = async () => {
+  try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (e) {}
+  resetUI(); pid = null; showAuth();
+};
+
+/* ---------- chat UI helpers ---------- */
+function addMsg(role, text) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + (role === 'user' ? 'user' : 'bot');
+  if (text) d.textContent = text;
+  $('messages').appendChild(d);
+  $('messages').scrollTop = $('messages').scrollHeight;
+  return d;
+}
+function addLine(bubble, text, cls) {
+  const l = document.createElement('div');
+  l.className = 'line ' + (cls || '');
+  l.textContent = text;
+  bubble.appendChild(l);
+  $('messages').scrollTop = $('messages').scrollHeight;
+}
+function setBusy(b) {
+  busy = b;
+  $('send').disabled = b; $('input').disabled = b; $('proj').disabled = b; $('new').disabled = b;
+}
+
+/* ---------- preview / code panels ---------- */
+function updateButtons() {
+  const has = !!pid && files.length > 0;
+  $('dl').style.display = has ? 'inline-block' : 'none';
+  $('open').style.display = has ? 'inline-block' : 'none';
+  $('del').style.display = pid ? 'inline-block' : 'none';
+  if (pid) $('dl').href = '/api/projects/' + pid + '/download';
+  if (previewUrl) $('open').href = previewUrl;
+}
+function showPreview() {
+  if (!previewUrl || !files.length) return;
+  $('empty').style.display = 'none';
+  $('preview').style.display = currentTab === 'preview' ? 'block' : 'none';
+  $('preview').src = previewUrl + '?t=' + Date.now();
+  updateButtons();
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => {
+  currentTab = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('active', x === b));
+  const has = files.length > 0;
+  $('preview').style.display = currentTab === 'preview' && has ? 'block' : 'none';
+  $('empty').style.display = currentTab === 'preview' && !has ? 'flex' : 'none';
+  $('code').style.display = currentTab === 'code' ? 'grid' : 'none';
+});
+function renderFiles() {
+  const box = $('files');
+  box.textContent = '';
+  if (!files.some(f => f.path === activeFile)) activeFile = files.length ? files[0].path : null;
+  files.forEach(f => {
+    const b = document.createElement('button');
+    b.textContent = f.path;
+    b.className = f.path === activeFile ? 'active' : '';
+    b.onclick = () => { activeFile = f.path; renderFiles(); };
+    box.appendChild(b);
+  });
+  const cur = files.find(f => f.path === activeFile);
+  $('src').textContent = cur ? cur.content : 'No files yet.';
+}
+
+function resetUI() {
+  files = []; activeFile = null; previewUrl = null;
+  $('messages').textContent = '';
+  $('preview').style.display = 'none'; $('preview').removeAttribute('src');
+  if (currentTab === 'preview') $('empty').style.display = 'flex';
+  $('chips').style.display = 'flex';
+  renderFiles(); updateButtons();
+}
+
+/* ---------- projects ---------- */
+async function loadProjectList() {
+  const list = await (await api('/api/projects')).json();
+  const sel = $('proj');
+  sel.textContent = '';
+  const none = document.createElement('option');
+  none.value = ''; none.textContent = 'New project';
+  sel.appendChild(none);
+  list.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p.id; o.textContent = p.title;
+    sel.appendChild(o);
+  });
+  if (pid && !list.some(p => p.id === pid)) { pid = null; localStorage.removeItem(pidKey()); }
+  sel.value = pid || '';
+}
+
+async function loadProject() {
+  if (!pid) { resetUI(); return; }
+  const r = await api('/api/projects/' + pid);
+  if (!r.ok) { pid = null; localStorage.removeItem(pidKey()); resetUI(); return; }
+  const p = await r.json();
+  $('messages').textContent = '';
+  p.messages.forEach(m => addMsg(m.role, m.text));
+  files = p.files || [];
+  previewUrl = p.preview_url;
+  renderFiles();
+  $('chips').style.display = p.messages.length ? 'none' : 'flex';
+  if (files.length) showPreview(); else { $('preview').style.display = 'none'; updateButtons(); }
+}
+
+$('proj').onchange = async () => {
+  if (busy) { $('proj').value = pid || ''; return; }
+  pid = $('proj').value || null;
+  if (pid) localStorage.setItem(pidKey(), pid); else localStorage.removeItem(pidKey());
+  await loadProject();
+};
+$('new').onclick = () => {
+  if (busy) return;
+  pid = null; localStorage.removeItem(pidKey());
+  $('proj').value = '';
+  resetUI();
+};
+$('del').onclick = async () => {
+  if (busy || !pid) return;
+  if (!confirm('Delete this project and its files? This cannot be undone.')) return;
+  const r = await api('/api/projects/' + pid, { method: 'DELETE' });
+  if (!r.ok) { const j = await r.json().catch(() => ({})); alert(errText(j.detail)); return; }
+  pid = null; localStorage.removeItem(pidKey());
+  await loadProjectList(); resetUI();
+};
+
+/* ---------- sending a message (streamed progress) ---------- */
+function handleEvent(ev, bubble) {
+  switch (ev.type) {
+    case 'project': pid = ev.project_id; localStorage.setItem(pidKey(), pid); break;
+    case 'status': addLine(bubble, ev.text); break;
+    case 'file': addLine(bubble, 'Wrote ' + ev.path + ' (' + ev.index + '/' + ev.total + ')', 'ok'); break;
+    case 'done': {
+      const f = document.createElement('div');
+      f.className = 'final'; f.textContent = ev.summary; bubble.appendChild(f);
+      break;
+    }
+    case 'error': addLine(bubble, ev.text, 'err'); break;
+  }
+}
+
+async function send(text) {
+  if (busy || !text.trim()) return;
+  setBusy(true);
+  $('chips').style.display = 'none';
+  addMsg('user', text);
+  const bubble = addMsg('bot');
+  try {
+    const res = await api('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project_id: pid, message: text })
+    });
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new Error(errText(j.detail) || 'Request failed (' + res.status + ')');
+    }
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = block.split('\n').find(l => l.startsWith('data: '));
+        if (line) handleEvent(JSON.parse(line.slice(6)), bubble);
+      }
+    }
+    // refresh project data + list titles, then reload the preview
+    if (pid) {
+      const r = await api('/api/projects/' + pid);
+      if (r.ok) {
+        const p = await r.json();
+        files = p.files || []; previewUrl = p.preview_url;
+        renderFiles(); showPreview();
+      }
+      await loadProjectList();
+    }
+  } catch (e) {
+    addLine(bubble, e.message || String(e), 'err');
+  } finally {
+    setBusy(false);
+    if (me) $('input').focus();
+  }
+}
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('input').value;
+  $('input').value = '';
+  send(t);
+});
+$('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('form').requestSubmit(); }
+});
+EXAMPLES.forEach(t => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.textContent = t;
+  b.onclick = () => { $('input').value = t; $('input').focus(); };
+  $('chips').appendChild(b);
+});
+
+/* ---------- start ---------- */
+async function startApp(email) {
+  me = email;
+  $('who').textContent = email;
+  $('auth').style.display = 'none';
+  pid = localStorage.getItem(pidKey()) || null;
+  resetUI();
+  await loadProjectList();
+  await loadProject();
+}
+
+(async () => {
+  try {
+    const c = await (await fetch('/api/config')).json();
+    inviteRequired = c.invite_code_required;
+    if (!c.signup_open) $('tab-register').style.display = 'none';
+  } catch (e) {}
+  setAuthMode('login');
+  try {
+    const r = await fetch('/api/me', { credentials: 'same-origin' });
+    if (r.ok) { await startApp((await r.json()).email); return; }
+  } catch (e) {}
+  showAuth();
+})();
+</script>
+</body>
+</html>
